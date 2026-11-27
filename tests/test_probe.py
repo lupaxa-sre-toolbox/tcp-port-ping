@@ -6,15 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from lupaxa.tcp_port_ping.probe import (
-    DETAIL_CONNECTED,
-    DETAIL_REFUSED,
-    DETAIL_TIMEOUT,
-    ProbeResult,
-    probe_tcp_port,
-    run_probes,
-    summarize,
-)
+from lupaxa.tcp_port_ping.probe import DETAIL_CONNECTED, DETAIL_REFUSED, DETAIL_TIMEOUT, ProbeResult, probe_tcp_port, run_probes, summarize
 
 
 def test_probe_success_shuts_down_and_closes() -> None:
@@ -33,30 +25,21 @@ def test_probe_success_shuts_down_and_closes() -> None:
 
 
 def test_probe_timeout() -> None:
-    with patch(
-        "lupaxa.tcp_port_ping.probe.socket.create_connection",
-        side_effect=TimeoutError,
-    ):
+    with patch("lupaxa.tcp_port_ping.probe.socket.create_connection", side_effect=TimeoutError):
         result = probe_tcp_port("example.com", 80)
     assert result.ok is False
     assert result.detail == DETAIL_TIMEOUT
 
 
 def test_probe_connection_refused() -> None:
-    with patch(
-        "lupaxa.tcp_port_ping.probe.socket.create_connection",
-        side_effect=ConnectionRefusedError,
-    ):
+    with patch("lupaxa.tcp_port_ping.probe.socket.create_connection", side_effect=ConnectionRefusedError):
         result = probe_tcp_port("example.com", 81)
     assert result.ok is False
     assert result.detail == DETAIL_REFUSED
 
 
 def test_probe_os_error() -> None:
-    with patch(
-        "lupaxa.tcp_port_ping.probe.socket.create_connection",
-        side_effect=OSError("network is unreachable"),
-    ):
+    with patch("lupaxa.tcp_port_ping.probe.socket.create_connection", side_effect=OSError("network is unreachable")):
         result = probe_tcp_port("example.com", 80)
     assert result.ok is False
     assert result.detail.startswith("OS error:")
@@ -70,10 +53,7 @@ def test_probe_rejects_empty_host() -> None:
 
 def test_probe_strips_host() -> None:
     sock = MagicMock()
-    with patch(
-        "lupaxa.tcp_port_ping.probe.socket.create_connection",
-        return_value=sock,
-    ) as connect:
+    with patch("lupaxa.tcp_port_ping.probe.socket.create_connection", return_value=sock) as connect:
         result = probe_tcp_port("  example.com  ", 443)
     assert result.host == "example.com"
     connect.assert_called_once()
@@ -91,19 +71,10 @@ def test_probe_rejects_non_positive_timeout() -> None:
 
 
 def test_run_probes_defaults_to_one() -> None:
-    def fake_probe(
-        host: str,
-        port: int,
-        *,
-        timeout: float,
-        sequence: int,
-    ) -> ProbeResult:
+    def fake_probe(host: str, port: int, *, timeout: float, sequence: int) -> ProbeResult:
         return ProbeResult(True, host, port, sequence, 1.25, DETAIL_CONNECTED)
 
-    with (
-        patch("lupaxa.tcp_port_ping.probe.probe_tcp_port", side_effect=fake_probe) as probe,
-        patch("lupaxa.tcp_port_ping.probe.time.sleep") as sleep,
-    ):
+    with patch("lupaxa.tcp_port_ping.probe.probe_tcp_port", side_effect=fake_probe) as probe, patch("lupaxa.tcp_port_ping.probe.time.sleep") as sleep:
         summary = run_probes("example.com", 80)
     assert probe.call_count == 1
     sleep.assert_not_called()
@@ -114,19 +85,10 @@ def test_run_probes_defaults_to_one() -> None:
 def test_run_probes_finite_count_does_not_sleep_after_last() -> None:
     calls: list[float] = []
 
-    def fake_probe(
-        host: str,
-        port: int,
-        *,
-        timeout: float,
-        sequence: int,
-    ) -> ProbeResult:
+    def fake_probe(host: str, port: int, *, timeout: float, sequence: int) -> ProbeResult:
         return ProbeResult(True, host, port, sequence, 1.25, DETAIL_CONNECTED)
 
-    with (
-        patch("lupaxa.tcp_port_ping.probe.probe_tcp_port", side_effect=fake_probe),
-        patch("lupaxa.tcp_port_ping.probe.time.sleep", side_effect=calls.append),
-    ):
+    with patch("lupaxa.tcp_port_ping.probe.probe_tcp_port", side_effect=fake_probe), patch("lupaxa.tcp_port_ping.probe.time.sleep", side_effect=calls.append):
         summary = run_probes("example.com", 80, delay=1, count=2)
     assert summary.total == 2
     assert summary.passed == 2
@@ -136,25 +98,11 @@ def test_run_probes_finite_count_does_not_sleep_after_last() -> None:
 
 
 def test_run_probes_stops_before_first_when_asked() -> None:
-    def fake_probe(
-        host: str,
-        port: int,
-        *,
-        timeout: float,
-        sequence: int,
-    ) -> ProbeResult:
+    def fake_probe(host: str, port: int, *, timeout: float, sequence: int) -> ProbeResult:
         raise AssertionError("should not probe")
 
-    with (
-        patch("lupaxa.tcp_port_ping.probe.probe_tcp_port", side_effect=fake_probe),
-        patch("lupaxa.tcp_port_ping.probe.time.sleep"),
-    ):
-        summary = run_probes(
-            "example.com",
-            80,
-            count=3,
-            should_stop=lambda: True,
-        )
+    with patch("lupaxa.tcp_port_ping.probe.probe_tcp_port", side_effect=fake_probe), patch("lupaxa.tcp_port_ping.probe.time.sleep"):
+        summary = run_probes("example.com", 80, count=3, should_stop=lambda: True)
     assert summary.total == 0
     assert summary.results == ()
 
@@ -162,26 +110,12 @@ def test_run_probes_stops_before_first_when_asked() -> None:
 def test_run_probes_count_none_until_stopped() -> None:
     seen: list[int] = []
 
-    def fake_probe(
-        host: str,
-        port: int,
-        *,
-        timeout: float,
-        sequence: int,
-    ) -> ProbeResult:
+    def fake_probe(host: str, port: int, *, timeout: float, sequence: int) -> ProbeResult:
         seen.append(sequence)
         return ProbeResult(True, host, port, sequence, 1.0, DETAIL_CONNECTED)
 
-    with (
-        patch("lupaxa.tcp_port_ping.probe.probe_tcp_port", side_effect=fake_probe),
-        patch("lupaxa.tcp_port_ping.probe.time.sleep"),
-    ):
-        summary = run_probes(
-            "example.com",
-            80,
-            count=None,
-            should_stop=lambda: len(seen) >= 2,
-        )
+    with patch("lupaxa.tcp_port_ping.probe.probe_tcp_port", side_effect=fake_probe), patch("lupaxa.tcp_port_ping.probe.time.sleep"):
+        summary = run_probes("example.com", 80, count=None, should_stop=lambda: len(seen) >= 2)
     assert seen == [0, 1]
     assert summary.total == 2
 
@@ -196,7 +130,7 @@ def test_summarize_totals() -> None:
         [
             ProbeResult(True, "example.com", 80, 0, 12.3, DETAIL_CONNECTED),
             ProbeResult(False, "example.com", 80, 1, 1000.0, DETAIL_REFUSED),
-        ],
+        ]
     )
     assert summary.total == 2
     assert summary.passed == 1

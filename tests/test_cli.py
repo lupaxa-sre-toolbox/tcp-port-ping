@@ -7,14 +7,7 @@ from unittest.mock import patch
 import pytest
 
 from lupaxa.tcp_port_ping.cli import build_parser, format_probe_line, format_summary, main
-from lupaxa.tcp_port_ping.probe import (
-    DETAIL_CONNECTED,
-    DETAIL_REFUSED,
-    DETAIL_TIMEOUT,
-    ProbeResult,
-    ProbeSummary,
-    summarize,
-)
+from lupaxa.tcp_port_ping.probe import DETAIL_CONNECTED, DETAIL_REFUSED, DETAIL_TIMEOUT, ProbeResult, ProbeSummary, summarize
 from lupaxa.tcp_port_ping.version import get_version
 
 _BASE = ["--server", "example.com", "--port", "80"]
@@ -55,7 +48,7 @@ def test_parser_overrides() -> None:
             "3",
             "--timeout",
             "2.5",
-        ],
+        ]
     )
     assert args.port == 443
     assert args.delay == 0.25
@@ -105,13 +98,7 @@ def test_format_failure_uses_original_wording() -> None:
 
 
 def test_main_success(capsys: pytest.CaptureFixture[str]) -> None:
-    summary = ProbeSummary(
-        total=1,
-        passed=1,
-        failed=0,
-        fail_percent=0.0,
-        results=(ProbeResult(True, "example.com", 80, 0, 4.5, DETAIL_CONNECTED),),
-    )
+    summary = ProbeSummary(total=1, passed=1, failed=0, fail_percent=0.0, results=(ProbeResult(True, "example.com", 80, 0, 4.5, DETAIL_CONNECTED),))
     with patch("lupaxa.tcp_port_ping.cli.run_probes", return_value=summary) as run:
         assert main([*_BASE, "--count", "1"]) == 0
     run.assert_called_once()
@@ -125,13 +112,7 @@ def test_main_success(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_main_failure_exits_one(capsys: pytest.CaptureFixture[str]) -> None:
-    summary = ProbeSummary(
-        total=1,
-        passed=0,
-        failed=1,
-        fail_percent=100.0,
-        results=(ProbeResult(False, "example.com", 80, 0, 1000.0, DETAIL_REFUSED),),
-    )
+    summary = ProbeSummary(total=1, passed=0, failed=1, fail_percent=100.0, results=(ProbeResult(False, "example.com", 80, 0, 1000.0, DETAIL_REFUSED),))
     with patch("lupaxa.tcp_port_ping.cli.run_probes", return_value=summary):
         assert main([*_BASE, "--count", "1"]) == 1
     assert "Failed: 100.00%" in capsys.readouterr().out
@@ -151,10 +132,7 @@ def test_main_interrupt_exits_zero_immediately(capsys: pytest.CaptureFixture[str
         on_result(result)
         handlers[-1](2, None)
 
-    with (
-        patch("lupaxa.tcp_port_ping.cli.run_probes", side_effect=fake_run),
-        patch("lupaxa.tcp_port_ping.cli.signal.signal", side_effect=capture),
-    ):
+    with patch("lupaxa.tcp_port_ping.cli.run_probes", side_effect=fake_run), patch("lupaxa.tcp_port_ping.cli.signal.signal", side_effect=capture):
         assert main([*_BASE, "--count", "1"]) == 0
     captured = capsys.readouterr().out
     assert "Connection timed out!" in captured

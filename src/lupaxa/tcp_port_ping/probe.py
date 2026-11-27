@@ -82,22 +82,10 @@ def summarize(results: list[ProbeResult] | tuple[ProbeResult, ...]) -> ProbeSumm
     passed = sum(1 for item in collected if item.ok)
     failed = total - passed
     fail_percent = 0.0 if total == 0 else failed / total * 100
-    return ProbeSummary(
-        total=total,
-        passed=passed,
-        failed=failed,
-        fail_percent=fail_percent,
-        results=collected,
-    )
+    return ProbeSummary(total=total, passed=passed, failed=failed, fail_percent=fail_percent, results=collected)
 
 
-def probe_tcp_port(
-    host: str,
-    port: int,
-    *,
-    timeout: float = DEFAULT_TIMEOUT,
-    sequence: int = 0,
-) -> ProbeResult:
+def probe_tcp_port(host: str, port: int, *, timeout: float = DEFAULT_TIMEOUT, sequence: int = 0) -> ProbeResult:
     """Open one TCP connection and time the handshake.
 
     Parameters
@@ -138,14 +126,7 @@ def probe_tcp_port(
         return ProbeResult(False, host, port, sequence, elapsed_ms, DETAIL_REFUSED)
     except OSError as exc:
         elapsed_ms = 1000 * (timer() - started)
-        return ProbeResult(
-            False,
-            host,
-            port,
-            sequence,
-            elapsed_ms,
-            f"{DETAIL_OS_ERROR_PREFIX}{exc}",
-        )
+        return ProbeResult(False, host, port, sequence, elapsed_ms, f"{DETAIL_OS_ERROR_PREFIX}{exc}")
 
     with sock, contextlib.suppress(OSError):
         sock.shutdown(socket.SHUT_RD)

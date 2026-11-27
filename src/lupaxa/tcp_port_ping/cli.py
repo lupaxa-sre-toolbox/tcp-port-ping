@@ -7,17 +7,7 @@ import math
 import signal
 from types import FrameType
 
-from .probe import (
-    DEFAULT_DELAY,
-    DEFAULT_TIMEOUT,
-    DETAIL_OS_ERROR_PREFIX,
-    DETAIL_REFUSED,
-    DETAIL_TIMEOUT,
-    ProbeResult,
-    ProbeSummary,
-    run_probes,
-    summarize,
-)
+from .probe import DEFAULT_DELAY, DEFAULT_TIMEOUT, DETAIL_OS_ERROR_PREFIX, DETAIL_REFUSED, DETAIL_TIMEOUT, ProbeResult, ProbeSummary, run_probes, summarize
 from .version import get_version
 
 
@@ -70,48 +60,12 @@ def _exit_code(exc: SystemExit) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the ``tcp-port-ping`` argument parser."""
-    parser = argparse.ArgumentParser(
-        description="Repeatedly connect to a TCP host and port and report latency.",
-    )
-    parser.add_argument(
-        "-s",
-        "--server",
-        required=True,
-        metavar="HOST",
-        help="Hostname or IP address",
-    )
-    parser.add_argument(
-        "-p",
-        "--port",
-        type=_tcp_port,
-        required=True,
-        metavar="PORT",
-        help="TCP port",
-    )
-    parser.add_argument(
-        "-d",
-        "--delay",
-        type=_non_negative_delay,
-        default=DEFAULT_DELAY,
-        metavar="SECONDS",
-        help=f"Delay between probes in seconds (default: {DEFAULT_DELAY:g})",
-    )
-    parser.add_argument(
-        "-c",
-        "--count",
-        type=_positive_count,
-        default=None,
-        metavar="N",
-        help="Number of probes (default: run until interrupted)",
-    )
-    parser.add_argument(
-        "-T",
-        "--timeout",
-        type=_positive_timeout,
-        default=DEFAULT_TIMEOUT,
-        metavar="SECONDS",
-        help=f"Socket timeout in seconds (default: {DEFAULT_TIMEOUT:g})",
-    )
+    parser = argparse.ArgumentParser(description="Repeatedly connect to a TCP host and port and report latency.")
+    parser.add_argument("-s", "--server", required=True, metavar="HOST", help="Hostname or IP address")
+    parser.add_argument("-p", "--port", type=_tcp_port, required=True, metavar="PORT", help="TCP port")
+    parser.add_argument("-d", "--delay", type=_non_negative_delay, default=DEFAULT_DELAY, metavar="SECONDS", help=f"Delay between probes in seconds (default: {DEFAULT_DELAY:g})")
+    parser.add_argument("-c", "--count", type=_positive_count, default=None, metavar="N", help="Number of probes (default: run until interrupted)")
+    parser.add_argument("-T", "--timeout", type=_positive_timeout, default=DEFAULT_TIMEOUT, metavar="SECONDS", help=f"Socket timeout in seconds (default: {DEFAULT_TIMEOUT:g})")
     parser.add_argument("--version", action="version", version=get_version())
     return parser
 
@@ -120,10 +74,7 @@ def format_probe_line(result: ProbeResult) -> str:
     """Return the per-probe line printed by the CLI."""
     if result.ok:
         elapsed = f"{result.elapsed_ms:.2f}"
-        return (
-            f"Connected to {result.host}[{result.port}]: "
-            f"tcp_seq={result.sequence} time={elapsed} ms"
-        )
+        return f"Connected to {result.host}[{result.port}]: tcp_seq={result.sequence} time={elapsed} ms"
     if result.detail == DETAIL_TIMEOUT:
         return "Connection timed out!"
     if result.detail == DETAIL_REFUSED:
@@ -136,11 +87,7 @@ def format_probe_line(result: ProbeResult) -> str:
 def format_summary(summary: ProbeSummary) -> str:
     """Return the Ctrl-C / end-of-run results block."""
     failed = f"{summary.fail_percent:.2f}"
-    return (
-        "\nTCP Ping Results: Connections (Total/Pass/Fail): "
-        f"[{summary.total}/{summary.passed}/{summary.failed}] "
-        f"(Failed: {failed}%)"
-    )
+    return f"\nTCP Ping Results: Connections (Total/Pass/Fail): [{summary.total}/{summary.passed}/{summary.failed}] (Failed: {failed}%)"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -163,14 +110,7 @@ def main(argv: list[str] | None = None) -> int:
 
     previous = signal.signal(signal.SIGINT, _on_interrupt)
     try:
-        summary = run_probes(
-            args.server,
-            args.port,
-            delay=args.delay,
-            timeout=args.timeout,
-            count=args.count,
-            on_result=_on_result,
-        )
+        summary = run_probes(args.server, args.port, delay=args.delay, timeout=args.timeout, count=args.count, on_result=_on_result)
     except SystemExit as exc:
         return _exit_code(exc)
     finally:

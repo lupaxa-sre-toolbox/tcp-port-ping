@@ -2,14 +2,7 @@
 
 from __future__ import annotations
 
-from .probe import (
-    DEFAULT_DELAY,
-    DEFAULT_TIMEOUT,
-    ProbeResult,
-    ProbeSummary,
-    probe_tcp_port,
-    run_probes,
-)
+from .probe import DEFAULT_DELAY, DEFAULT_TIMEOUT, ProbeResult, ProbeSummary, probe_tcp_port, run_probes
 from .version import __version__, get_version
 
 __all__ = [
